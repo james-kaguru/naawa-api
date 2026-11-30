@@ -1,1 +1,2 @@
 - enforce thread & message security to participants only
+- update parent & staff to be checked based on permission not role
