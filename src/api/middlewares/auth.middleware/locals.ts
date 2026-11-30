@@ -33,15 +33,16 @@ export async function loadLocals(
 
     res.locals.memberId = member.id;
 
-    if (session.user.role === "parent") {
+    try {
       const parent = await parentService.findByMemberId(member.id);
-
       res.locals.parentId = parent.id;
-    } else if (session.user.role === "staff") {
+    } catch {}
+
+    try {
       const staff = await staffService.findByMemberId(member.id);
 
       res.locals.staffId = staff.id;
-    }
+    } catch {}
   }
 
   next();
