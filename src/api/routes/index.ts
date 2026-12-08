@@ -10,7 +10,6 @@ import { threadRouter } from "./thread";
 import { messageRouter } from "./message";
 import { invoiceRouter } from "./invoice";
 import { billingRunRouter } from "./billing-run";
-import { memberRouter } from "./member";
 import { meRouter } from "./me";
 
 const router: Router = Router();
@@ -28,8 +27,10 @@ router.use(
   messageRouter,
 );
 router.use("/children-centres/:childrenCentreId/invoices", invoiceRouter);
-router.use("/children-centres/:childrenCentreId/billing-runs", billingRunRouter);
-router.use("/members", memberRouter);
+router.use(
+  "/children-centres/:childrenCentreId/billing-runs",
+  billingRunRouter,
+);
 router.use("/me", meRouter);
 
 export default router;
