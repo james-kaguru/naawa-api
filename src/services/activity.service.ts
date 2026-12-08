@@ -40,7 +40,7 @@ export class ActivityService {
       type: this.activity.type,
       description: this.activity.description,
       details: this.activity.details,
-      staff: staffSelect(staff, user),
+      staff: staffSelect(staff, member, user),
       createdAt: this.activity.createdAt,
       updatedAt: this.activity.updatedAt,
     }

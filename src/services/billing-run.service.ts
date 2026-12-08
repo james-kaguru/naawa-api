@@ -75,7 +75,7 @@ export class BillingRunService {
       currency: this.billingRun.currency,
       description: this.billingRun.description,
       amount: this.billingRun.amount,
-      createdBy: staffSelect(staff, user),
+      createdBy: staffSelect(staff, member, user),
       summary: {
         created: this.outcomeCount("created"),
         skipped: this.outcomeCount("skipped"),

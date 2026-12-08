@@ -104,7 +104,7 @@ class StaffController {
     const { id, childrenCentreId } = req.params;
     const { name, roleName } = req.body;
 
-    const { memberId } = await this.staffService.findOne(
+    const staff = await this.staffService.findOne(
       id,
       childrenCentreId,
     );
@@ -119,7 +119,7 @@ class StaffController {
       });
     }
 
-    const member = await this.memberService.update(memberId, ORGANIZATION_ID, {
+    const member = await this.memberService.update(staff.member.id, ORGANIZATION_ID, {
       role: roleName,
     });
 

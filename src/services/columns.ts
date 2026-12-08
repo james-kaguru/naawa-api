@@ -32,9 +32,9 @@ export const childSelect = {
   medicalNotes: child.medicalNotes,
 }
 
-export const staffSelect = <TStaff extends { id: AnyPgColumn, memberId: AnyPgColumn }, TUser extends { name: AnyPgColumn }>(staffTable: TStaff, userTable: TUser): { id: TStaff["id"], memberId: TStaff["memberId"], name: TUser["name"] } => ({
+export const staffSelect = <TStaff extends { id: AnyPgColumn }, TMember extends { id: AnyPgColumn, role: AnyPgColumn }, TUser extends { name: AnyPgColumn }>(staffTable: TStaff, memberTable: TMember, userTable: TUser): { id: TStaff["id"], member: SQL<{ id: string, role: string }>, name: TUser["name"] } => ({
   id: staffTable.id,
-  memberId: staffTable.memberId,
+  member: sql<{ id: string, role: string }>`json_build_object('id', ${memberTable.id}, 'role', ${memberTable.role})`,
   name: userTable.name,
 })
 

@@ -67,7 +67,7 @@ export interface ChildEnrollment {
 
 export interface Staff {
   id: string;
-  memberId: string;
+  member: { id: string; role: string };
   name: string;
 }
 

@@ -27,7 +27,7 @@ export class StaffService {
   ) {}
 
   private get columns() {
-    return staffSelect(this.staff, user);
+    return staffSelect(this.staff, member, user);
   }
 
   private select() {

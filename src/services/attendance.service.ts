@@ -45,8 +45,8 @@ export class AttendanceService {
       checkedInAt: this.attendance.checkedInAt,
       checkedOutAt: this.attendance.checkedOutAt,
       child: childSelect,
-      checkedInBy: staffSelect(checkedInStaff, checkedInUser),
-      checkedOutBy: staffSelect(checkedOutStaff, checkedOutUser),
+      checkedInBy: staffSelect(checkedInStaff, checkedInMember, checkedInUser),
+      checkedOutBy: staffSelect(checkedOutStaff, checkedOutMember, checkedOutUser),
     }
   }
 
@@ -78,10 +78,10 @@ export class AttendanceService {
       .leftJoin(checkedOutUser, eq(checkedOutUser.id, checkedOutMember.userId))
   }
 
-  private toAttendance<TRow extends { checkedOutBy: { id: string | null, memberId: string | null, name: string | null } }>({ checkedOutBy, ...row }: TRow): Omit<TRow, "checkedOutBy"> & { checkedOutBy: Staff | null } {
+  private toAttendance<TRow extends { checkedOutBy: { id: string | null, member: { id: string | null, role: string | null }, name: string | null } }>({ checkedOutBy, ...row }: TRow): Omit<TRow, "checkedOutBy"> & { checkedOutBy: Staff | null } {
     return {
       ...row,
-      checkedOutBy: checkedOutBy.id && checkedOutBy.memberId && checkedOutBy.name ? { id: checkedOutBy.id, memberId: checkedOutBy.memberId, name: checkedOutBy.name } : null,
+      checkedOutBy: checkedOutBy.id && checkedOutBy.member.id && checkedOutBy.member.role && checkedOutBy.name ? { id: checkedOutBy.id, member: { id: checkedOutBy.member.id, role: checkedOutBy.member.role }, name: checkedOutBy.name } : null,
     }
   }
 
