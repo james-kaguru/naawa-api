@@ -46,6 +46,7 @@ export const updateMyChildSchema = z
   .object({
     name: z.string().trim().min(2).optional(),
     dateOfBirth: z.iso.date().optional(),
+    hasAlergies: z.boolean().optional(),
     allergies: z.string().trim().optional(),
     specialInstructions: z.string().trim().optional(),
     medicalNotes: z.string().trim().optional(),

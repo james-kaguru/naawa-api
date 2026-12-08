@@ -30,6 +30,7 @@ export interface CreateChild {
 export type UpdateChild = {
   name?: string | undefined;
   dateOfBirth?: string | undefined;
+  hasAlergies?: boolean | undefined;
   allergies?: string | undefined;
   specialInstructions?: string | undefined;
   medicalNotes?: string | undefined;
@@ -335,6 +336,7 @@ export class ChildService {
     {
       name,
       dateOfBirth,
+      hasAlergies,
       allergies,
       specialInstructions,
       medicalNotes,
@@ -345,6 +347,7 @@ export class ChildService {
       .set({
         name,
         dateOfBirth,
+        hasAlergies,
         allergies,
         specialInstructions,
         medicalNotes,

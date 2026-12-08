@@ -39,6 +39,7 @@ export interface Child {
   id: string;
   name: string;
   dateOfBirth: string;
+  hasAlergies: boolean;
   allergies: string;
   specialInstructions: string;
   medicalNotes: string;

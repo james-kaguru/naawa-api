@@ -36,6 +36,7 @@ export const child = pgTable("children", {
   id: uuid().primaryKey().defaultRandom(),
   name: text("name").notNull(),
   dateOfBirth: date().notNull(),
+  hasAlergies: boolean().notNull().default(false),
   allergies: text("allergies").notNull().default(""),
   specialInstructions: text("specialInstructions").notNull().default(""),
   medicalNotes: text("medicalNotes").notNull().default(""),
@@ -254,7 +255,11 @@ export const invoice = pgTable(
       t.childrenCentreId,
       t.invoiceNumber,
     ),
-    index("invoices_child_period_idx").on(t.childId, t.periodStart, t.periodEnd),
+    index("invoices_child_period_idx").on(
+      t.childId,
+      t.periodStart,
+      t.periodEnd,
+    ),
     index("invoices_parent_id_idx").on(t.parentId),
     check("invoices_period_valid", sql`${t.periodEnd} >= ${t.periodStart}`),
     check(
