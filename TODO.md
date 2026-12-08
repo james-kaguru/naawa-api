@@ -1,3 +1,4 @@
 - enforce thread & message security to participants only
 - update parent & staff to be checked based on permission not role
-- add parent default role.
+- add parent default role.,https://better-auth.com/docs/concepts/database#schema-validation
+- staff id check is only staff id its not specific to any children centre
