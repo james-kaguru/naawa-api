@@ -4,3 +4,4 @@
 - staff id check is only staff id its not specific to any children centre
 - parent signup
 - remove emergncy contact
+- Changes to allergy or medication fields are written to the audit trail.
