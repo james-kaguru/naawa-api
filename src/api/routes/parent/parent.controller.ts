@@ -89,6 +89,10 @@ class ParentController {
     return this.parentService.findOne(req.params.id);
   }
 
+  async findMe(req: Req, res: Res) {
+    return this.parentService.findOne(currentParentId(res));
+  }
+
   async findMyChildren(req: Req, res: Res) {
     const parentId = currentParentId(res);
 

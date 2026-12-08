@@ -5,7 +5,7 @@ import { defaultStatements } from "better-auth/plugins/organization/access";
 
 export const orgPermisstionStatement = {
   ...defaultStatements,
-  parent: ["create", "list", "update", "update:own"],
+  parent: ["create", "list", "update", "list:own", "update:own"],
   child: ["create", "list", "update", "create:own", "list:own", "update:own"],
   childrenCentre: ["create", "list", "update"],
   enrollment: ["create", "list", "update", "list:children"],
@@ -20,7 +20,7 @@ export const orgPermisstionStatement = {
 } as const;
 
 export const defaultParentPermissions: OrgPermissions = {
-  parent: ["update:own"],
+  parent: ["list:own", "update:own"],
   child: ["create:own", "list:own", "update:own"],
   childrenCentre: ["list"],
   enrollment: ["list:children"],
