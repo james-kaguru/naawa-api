@@ -14,7 +14,7 @@ import {
   type ChildParentTable,
   type ChildTable,
 } from "@/db/schema";
-import { NotFoundError } from "@/common/errors";
+import { BadRequestError, NotFoundError } from "@/common/errors";
 import type { Child, ChildParent, PaginationServiceResponse } from "@/common/types";
 import type { FindChildrenSchema } from "@/api/routes/child";
 import type { FindUnenrolledChildrenSchema } from "@/api/routes/enrollment";
@@ -342,6 +342,11 @@ export class ChildService {
       medicalNotes,
     }: UpdateChild,
   ): Promise<Child> {
+    const current = await this.findOne(id);
+
+    if ((hasAlergies ?? current.hasAlergies) && !(allergies ?? current.allergies))
+      throw new BadRequestError("Allergies must be provided when the child has allergies");
+
     const [res] = await this.db
       .update(this.child)
       .set({

@@ -53,6 +53,10 @@ export const updateMyChildSchema = z
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: "At least one field must be provided",
+  })
+  .refine((data) => data.hasAlergies !== true || !!data.allergies, {
+    message: "Allergies must be provided when the child has allergies",
+    path: ["allergies"],
   });
 
 export type UpdateMyChildSchema = z.infer<typeof updateMyChildSchema>;
