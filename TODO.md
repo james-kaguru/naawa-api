@@ -3,3 +3,4 @@
 - add parent default role.,https://better-auth.com/docs/concepts/database#schema-validation
 - staff id check is only staff id its not specific to any children centre
 - parent signup
+- remove emergncy contact
