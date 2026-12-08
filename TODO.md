@@ -5,3 +5,4 @@
 - parent signup
 - remove emergncy contact
 - Changes to allergy or medication fields are written to the audit trail.
+- staff id being required in staff id routes
