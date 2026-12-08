@@ -2,7 +2,6 @@ import { and, count, desc, eq, sql, type SQL } from "drizzle-orm";
 import { db, type Db } from "@/db";
 import {
   childrenCentre,
-  message,
   parent,
   thread,
   type SenderType,
@@ -34,13 +33,11 @@ export class ThreadService {
       id: this.thread.id,
       childrenCentre: { id: childrenCentre.id, name: childrenCentre.name },
       parent: { id: parent.id, name: user.name },
-      unreadCount: sql<number>`(
-        select count(*)::int
-        from ${message}
-        where ${message.threadId} = ${this.thread.id}
-          and ${message.senderType} <> ${reader}
-          and ${message.readAt} is null
-      )`,
+      unreadCount:
+        reader === "staff"
+          ? this.thread.staffUnreadCount
+          : this.thread.parentUnreadCount,
+      lastMessageAt: this.thread.lastMessageAt,
       createdAt: this.thread.createdAt,
     };
   }
@@ -97,7 +94,7 @@ export class ThreadService {
 
     const query = this.select(reader)
       .where(where)
-      .orderBy(desc(this.thread.createdAt), desc(this.thread.id));
+      .orderBy(desc(this.thread.lastMessageAt));
 
     if (!paginate) {
       const data = await query;
@@ -129,6 +126,36 @@ export class ThreadService {
         totalCount,
       },
     };
+  }
+
+  async recordMessage(
+    id: string,
+    sender: SenderType,
+    sentAt: Date,
+  ): Promise<void> {
+    await this.db
+      .update(this.thread)
+      .set(
+        sender === "staff"
+          ? {
+              lastMessageAt: sentAt,
+              parentUnreadCount: sql`${this.thread.parentUnreadCount} + 1`,
+            }
+          : {
+              lastMessageAt: sentAt,
+              staffUnreadCount: sql`${this.thread.staffUnreadCount} + 1`,
+            },
+      )
+      .where(eq(this.thread.id, id));
+  }
+
+  async markAsRead(id: string, reader: SenderType): Promise<void> {
+    await this.db
+      .update(this.thread)
+      .set(
+        reader === "staff" ? { staffUnreadCount: 0 } : { parentUnreadCount: 0 },
+      )
+      .where(eq(this.thread.id, id));
   }
 
   async findOne(

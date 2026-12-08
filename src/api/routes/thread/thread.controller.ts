@@ -62,25 +62,27 @@ class ThreadController {
       parentId,
     });
 
-    if (req.body.sender === "parent") {
-      await this.messageService.create({
-        threadId: thread.id,
-        sender: req.body.sender,
-        staffId: null,
-        body,
-      });
-    } else if (req.body.sender === "staff") {
-      const staffId = currentStaffId(res);
+    const sender = req.body.sender;
 
-      await this.messageService.create({
-        threadId: thread.id,
-        sender: req.body.sender,
-        staffId,
-        body,
-      });
-    }
+    const message = await this.messageService.create({
+      threadId: thread.id,
+      sender,
+      staffId: sender === "staff" ? currentStaffId(res) : null,
+      body,
+    });
 
-    return thread;
+    await this.threadService.recordMessage(
+      thread.id,
+      sender,
+      message.createdAt,
+    );
+
+    return this.threadService.findOne(
+      thread.id,
+      childrenCentreId,
+      undefined,
+      sender,
+    );
   }
 
   async findParentThreads(

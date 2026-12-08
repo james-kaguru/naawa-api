@@ -113,6 +113,7 @@ export interface Thread {
   childrenCentre: ThreadMember;
   parent: ThreadMember;
   unreadCount: number;
+  lastMessageAt: Date | null;
   createdAt: Date;
 }
 

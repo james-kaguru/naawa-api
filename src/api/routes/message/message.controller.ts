@@ -40,13 +40,18 @@ class MessageController {
     await this.threadService.findOne(threadId, childrenCentreId);
 
     const staffId = res.locals.staffId ?? null;
+    const sender = staffId ? "staff" : "parent";
 
-    return this.messageService.create({
+    const message = await this.messageService.create({
       threadId,
-      sender: staffId ? "staff" : "parent",
+      sender,
       staffId,
       body: req.body.body,
     });
+
+    await this.threadService.recordMessage(threadId, sender, message.createdAt);
+
+    return message;
   }
 
   async markMyThreadMessagesAsRead(
@@ -65,6 +70,8 @@ class MessageController {
       staffId,
       reader,
     );
+
+    await this.threadService.markAsRead(threadId, reader);
 
     return { count };
   }

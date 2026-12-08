@@ -170,20 +170,32 @@ export const activity = pgTable("activities", {
 
 export type ActivityTable = typeof activity;
 
-export const thread = pgTable("threads", {
-  id: uuid().primaryKey().defaultRandom(),
-  childrenCentreId: uuid("children_centre_id")
-    .notNull()
-    .references(() => childrenCentre.id, {
-      onDelete: "restrict",
-    }),
-  parentId: uuid("parent_id")
-    .notNull()
-    .references(() => parent.id, {
-      onDelete: "restrict",
-    }),
-  createdAt: timestamp().defaultNow().notNull(),
-});
+export const thread = pgTable(
+  "threads",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    childrenCentreId: uuid("children_centre_id")
+      .notNull()
+      .references(() => childrenCentre.id, {
+        onDelete: "restrict",
+      }),
+    parentId: uuid("parent_id")
+      .notNull()
+      .references(() => parent.id, {
+        onDelete: "restrict",
+      }),
+    parentUnreadCount: integer("parent_unread_count").notNull().default(0),
+    staffUnreadCount: integer("staff_unread_count").notNull().default(0),
+    lastMessageAt: timestamp("last_message_at").notNull().defaultNow(),
+    createdAt: timestamp().defaultNow().notNull(),
+  },
+  (t) => [
+    index("threads_children_centre_last_message_idx").on(
+      t.childrenCentreId,
+      t.lastMessageAt.desc().nullsLast(),
+    ),
+  ],
+);
 
 export type ThreadTable = typeof thread;
 
