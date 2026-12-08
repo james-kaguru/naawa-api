@@ -1,6 +1,6 @@
 import { eq, sql, type SQL } from "drizzle-orm"
 import type { AnyPgColumn } from "drizzle-orm/pg-core"
-import { child, childrenCentre, parent, type ChildParentTable, type ParentTable } from "@/db/schema"
+import { activity, child, childrenCentre, parent, staff, type ChildParentTable, type ParentTable } from "@/db/schema"
 import { member, user } from "@/db/schema/auth.schema"
 
 const parentUserField = (table: ParentTable, field: typeof user.name | typeof user.email) =>
@@ -39,6 +39,18 @@ export const staffSelect = <TStaff extends { id: AnyPgColumn }, TMember extends 
   member: sql<{ id: string, role: string }>`json_build_object('id', ${memberTable.id}, 'role', ${memberTable.role})`,
   name: userTable.name,
 })
+
+export const activitySelect = {
+  id: activity.id,
+  attendanceId: activity.attendanceId,
+  type: activity.type,
+  description: activity.description,
+  isEdited: activity.isEdited,
+  details: activity.details,
+  staff: staffSelect(staff, member, user),
+  createdAt: activity.createdAt,
+  updatedAt: activity.updatedAt,
+}
 
 const childParentUserName = (table: ChildParentTable) =>
   sql<string>`(select ${user.name} from ${parent} inner join ${member} on ${eq(member.id, parent.memberId)} inner join ${user} on ${eq(user.id, member.userId)} where ${parent.id} = ${table.parentId})`

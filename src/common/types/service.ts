@@ -92,6 +92,7 @@ export interface Activity {
   attendanceId: string;
   type: ActivityType;
   description: string;
+  isEdited: boolean;
   details: Record<string, unknown>;
   staff: Staff;
   createdAt: Date;

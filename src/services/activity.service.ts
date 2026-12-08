@@ -1,11 +1,11 @@
 import { and, count, desc, eq, gte, lt, type SQL } from "drizzle-orm"
 import { db, type Db } from "@/db"
-import { activity, attendance, childrenCentre, enrollment, staff, type ActivityTable } from "@/db/schema"
+import { activity, attendance, childrenCentre, enrollment, staff } from "@/db/schema"
 import { member, user } from "@/db/schema/auth.schema"
 import { BadRequestError, ForbiddenError, NotFoundError } from "@/common/errors"
 import type { Activity, ChildActivity, PaginationServiceResponse } from "@/common/types"
 import type { CreateActivitySchema, FindActivitiesSchema, FindChildActivitiesSchema, UpdateActivitySchema } from "@/api/routes/activity"
-import { childrenCentreSelect, staffSelect } from "./columns"
+import { activitySelect, childrenCentreSelect } from "./columns"
 import { updateActivityDetailsSchemas, updateNapDetailsSchema } from "@/api/routes/activity/activity.request"
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
@@ -30,39 +30,26 @@ export type FindChildActivities = FindChildActivitiesSchema & {
 }
 
 export class ActivityService {
-  constructor(private db: Db, private activity: ActivityTable) {
-  }
-
-  private get columns() {
-    return {
-      id: this.activity.id,
-      attendanceId: this.activity.attendanceId,
-      type: this.activity.type,
-      description: this.activity.description,
-      details: this.activity.details,
-      staff: staffSelect(staff, member, user),
-      createdAt: this.activity.createdAt,
-      updatedAt: this.activity.updatedAt,
-    }
+  constructor(private db: Db) {
   }
 
   private select() {
-    return this.db.select(this.columns)
-      .from(this.activity)
-      .innerJoin(attendance, eq(attendance.id, this.activity.attendanceId))
+    return this.db.select(activitySelect)
+      .from(activity)
+      .innerJoin(attendance, eq(attendance.id, activity.attendanceId))
       .innerJoin(enrollment, eq(enrollment.id, attendance.enrollmentId))
-      .innerJoin(staff, eq(staff.id, this.activity.staffId))
+      .innerJoin(staff, eq(staff.id, activity.staffId))
       .innerJoin(member, eq(member.id, staff.memberId))
       .innerJoin(user, eq(user.id, member.userId))
   }
 
   private childSelect() {
-    return this.db.select({ ...this.columns, childrenCentre: childrenCentreSelect })
-      .from(this.activity)
-      .innerJoin(attendance, eq(attendance.id, this.activity.attendanceId))
+    return this.db.select({ ...activitySelect, childrenCentre: childrenCentreSelect })
+      .from(activity)
+      .innerJoin(attendance, eq(attendance.id, activity.attendanceId))
       .innerJoin(enrollment, eq(enrollment.id, attendance.enrollmentId))
       .innerJoin(childrenCentre, eq(childrenCentre.id, enrollment.childrenCentreId))
-      .innerJoin(staff, eq(staff.id, this.activity.staffId))
+      .innerJoin(staff, eq(staff.id, activity.staffId))
       .innerJoin(member, eq(member.id, staff.memberId))
       .innerJoin(user, eq(user.id, member.userId))
   }
@@ -70,14 +57,14 @@ export class ActivityService {
   private filters({ childrenCentreId, attendanceId, childId, type, date }: Pick<FindActivities, "attendanceId" | "childId" | "type" | "date"> & { childrenCentreId?: string | undefined }) {
     const filters: SQL[] = []
     if (childrenCentreId) filters.push(eq(enrollment.childrenCentreId, childrenCentreId))
-    if (attendanceId) filters.push(eq(this.activity.attendanceId, attendanceId))
+    if (attendanceId) filters.push(eq(activity.attendanceId, attendanceId))
     if (childId) filters.push(eq(enrollment.childId, childId))
-    if (type) filters.push(eq(this.activity.type, type))
+    if (type) filters.push(eq(activity.type, type))
     if (date) {
       const start = new Date(`${date}T00:00:00`)
       const end = new Date(start)
       end.setDate(end.getDate() + 1)
-      filters.push(gte(this.activity.createdAt, start), lt(this.activity.createdAt, end))
+      filters.push(gte(activity.createdAt, start), lt(activity.createdAt, end))
     }
 
     return and(...filters)
@@ -115,18 +102,18 @@ export class ActivityService {
     return { ...current.details, ...parsed.data }
   }
 
-  async create({ attendanceId, attendanceDate, staffId, description, ...activity }: CreateActivity, childrenCentreId: string): Promise<Activity> {
-    const details = activity.type === "nap"
-      ? { startTime: this.napStartTime(attendanceDate, activity.details.startTime), endTime: null }
-      : activity.details
+  async create({ attendanceId, attendanceDate, staffId, description, ...input }: CreateActivity, childrenCentreId: string): Promise<Activity> {
+    const details = input.type === "nap"
+      ? { startTime: this.napStartTime(attendanceDate, input.details.startTime), endTime: null }
+      : input.details
 
-    const [res] = await this.db.insert(this.activity).values({
+    const [res] = await this.db.insert(activity).values({
       attendanceId,
       staffId,
-      type: activity.type,
+      type: input.type,
       description,
       details,
-    }).returning({ id: this.activity.id })
+    }).returning({ id: activity.id })
 
     return this.findOne(res!.id, childrenCentreId)
   }
@@ -136,7 +123,7 @@ export class ActivityService {
 
     const query = this.select()
       .where(where)
-      .orderBy(desc(this.activity.createdAt), desc(this.activity.id))
+      .orderBy(desc(activity.createdAt), desc(activity.id))
 
     if (!paginate) {
       const data = await query
@@ -150,8 +137,8 @@ export class ActivityService {
     const [data, [total]] = await Promise.all([
       query.limit(perPage).offset(perPage * (page - 1)),
       this.db.select({ totalCount: count() })
-        .from(this.activity)
-        .innerJoin(attendance, eq(attendance.id, this.activity.attendanceId))
+        .from(activity)
+        .innerJoin(attendance, eq(attendance.id, activity.attendanceId))
         .innerJoin(enrollment, eq(enrollment.id, attendance.enrollmentId))
         .where(where),
     ])
@@ -169,7 +156,7 @@ export class ActivityService {
 
     const query = this.childSelect()
       .where(where)
-      .orderBy(desc(this.activity.createdAt), desc(this.activity.id))
+      .orderBy(desc(activity.createdAt), desc(activity.id))
 
     if (!paginate) {
       const data = await query
@@ -183,8 +170,8 @@ export class ActivityService {
     const [data, [total]] = await Promise.all([
       query.limit(perPage).offset(perPage * (page - 1)),
       this.db.select({ totalCount: count() })
-        .from(this.activity)
-        .innerJoin(attendance, eq(attendance.id, this.activity.attendanceId))
+        .from(activity)
+        .innerJoin(attendance, eq(attendance.id, activity.attendanceId))
         .innerJoin(enrollment, eq(enrollment.id, attendance.enrollmentId))
         .where(where),
     ])
@@ -199,7 +186,7 @@ export class ActivityService {
 
   async findOne(id: string, childrenCentreId: string): Promise<Activity> {
     const [res] = await this.select()
-      .where(and(eq(this.activity.id, id), eq(enrollment.childrenCentreId, childrenCentreId)))
+      .where(and(eq(activity.id, id), eq(enrollment.childrenCentreId, childrenCentreId)))
       .limit(1)
 
     if (!res) throw new NotFoundError(`Activity ${id} not found`)
@@ -213,20 +200,21 @@ export class ActivityService {
     if (current.type === "incident")
       throw new ForbiddenError("Incident activities cannot be edited")
 
-    await this.db.update(this.activity)
+    await this.db.update(activity)
       .set({
         description,
+        isEdited: true,
         details: details === undefined ? undefined : this.mergeDetails(current, details, attendanceDate),
       })
-      .where(eq(this.activity.id, id))
+      .where(eq(activity.id, id))
 
     return this.findOne(id, childrenCentreId)
   }
 
   async existsByStaffId(staffId: string): Promise<boolean> {
-    const [res] = await this.db.select({ id: this.activity.id })
-      .from(this.activity)
-      .where(eq(this.activity.staffId, staffId))
+    const [res] = await this.db.select({ id: activity.id })
+      .from(activity)
+      .where(eq(activity.staffId, staffId))
       .limit(1)
 
     return !!res
@@ -234,4 +222,4 @@ export class ActivityService {
 }
 
 
-export const activityService = new ActivityService(db, activity);
+export const activityService = new ActivityService(db);
