@@ -7,3 +7,4 @@
 - Changes to allergy or medication fields are written to the audit trail.
 - staff id being required in staff id routes
 - Monitor live occupancy across the centre
+- split routes by resource 
