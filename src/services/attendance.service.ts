@@ -78,10 +78,10 @@ export class AttendanceService {
       .leftJoin(checkedOutUser, eq(checkedOutUser.id, checkedOutMember.userId))
   }
 
-  private toAttendance<TRow extends { checkedOutBy: { id: string | null, name: string | null } }>({ checkedOutBy, ...row }: TRow): Omit<TRow, "checkedOutBy"> & { checkedOutBy: Staff | null } {
+  private toAttendance<TRow extends { checkedOutBy: { id: string | null, memberId: string | null, name: string | null } }>({ checkedOutBy, ...row }: TRow): Omit<TRow, "checkedOutBy"> & { checkedOutBy: Staff | null } {
     return {
       ...row,
-      checkedOutBy: checkedOutBy.id && checkedOutBy.name ? { id: checkedOutBy.id, name: checkedOutBy.name } : null,
+      checkedOutBy: checkedOutBy.id && checkedOutBy.memberId && checkedOutBy.name ? { id: checkedOutBy.id, memberId: checkedOutBy.memberId, name: checkedOutBy.name } : null,
     }
   }
 

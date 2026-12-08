@@ -9,7 +9,7 @@ export const orgPermisstionStatement = {
   child: ["create", "list", "update", "create:own", "list:own", "update:own"],
   childrenCentre: ["create", "list", "update"],
   enrollment: ["create", "list", "update", "list:children"],
-  staff: ["create", "list", "delete"],
+  staff: ["create", "list", "update", "delete"],
   attendance: ["create", "list", "update", "list:children"],
   activity: ["create", "list", "update", "list:children"],
   incident: ["create", "list", "update", "list:children"],

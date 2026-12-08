@@ -20,6 +20,10 @@ export type CreateMember = {
   role: string;
 };
 
+export type UpdateMember = {
+  role?: string | undefined;
+};
+
 export class MemberService {
   constructor(
     private db: Db,
@@ -144,6 +148,29 @@ export class MemberService {
     if (!res) throw new NotFoundError(`Member ${id} not found`);
 
     return res;
+  }
+
+  async update(
+    id: string,
+    organizationId: string,
+    { role }: UpdateMember,
+  ): Promise<Member> {
+    if (role === undefined) return this.findOne(id, organizationId);
+
+    const [res] = await this.db
+      .update(this.member)
+      .set({ role })
+      .where(
+        and(
+          eq(this.member.id, id),
+          eq(this.member.organizationId, organizationId),
+        ),
+      )
+      .returning({ id: this.member.id });
+
+    if (!res) throw new NotFoundError(`Member ${id} not found`);
+
+    return this.findOne(res.id, organizationId);
   }
 
   async findByUserId(userId: string, organizationId: string): Promise<Member> {

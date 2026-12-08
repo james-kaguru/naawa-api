@@ -7,6 +7,7 @@ import {
   createStaffSchema,
   findStaffSchema,
   staffParamsSchema,
+  updateStaffSchema,
 } from "./staff.request";
 import { authorizationCheck } from "@/api/middlewares";
 import { Role } from "@/auth";
@@ -46,6 +47,16 @@ staffRouter.post(
     body: createStaffSchema,
   }),
   handle(staffController.create, 201),
+);
+staffRouter.put(
+  "/:id",
+  authorizationCheck({
+    permissions: {
+      staff: ["update"],
+    },
+  }),
+  validate({ params: staffParamsSchema, body: updateStaffSchema }),
+  handle(staffController.update),
 );
 staffRouter.delete(
   "/:id",

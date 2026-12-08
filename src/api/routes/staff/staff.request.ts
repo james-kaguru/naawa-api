@@ -24,6 +24,17 @@ export const createStaffSchema = z.object({
 
 export type CreateStaffSchema = z.infer<typeof createStaffSchema>;
 
+export const updateStaffSchema = z
+  .object({
+    name: z.string().trim().min(1).optional(),
+    roleName: z.string().trim().min(1).optional(),
+  })
+  .refine((data) => Object.values(data).some((value) => value !== undefined), {
+    message: "At least one field must be provided",
+  });
+
+export type UpdateStaffSchema = z.infer<typeof updateStaffSchema>;
+
 export const findStaffSchema = paginationQuerySchema.extend({
   name: z.string().optional(),
 });

@@ -3,6 +3,7 @@ import type {
   CreateStaffSchema,
   FindStaffSchema,
   StaffParamsSchema,
+  UpdateStaffSchema,
 } from "./staff.request.ts";
 import { bindAll } from "@/common/utils";
 import type { Req } from "@/common/types";
@@ -10,10 +11,12 @@ import {
   activityService,
   attendanceService,
   childrenCentreService,
+  memberService,
   staffService,
   type ActivityService,
   type AttendanceService,
   type ChildrenCentreService,
+  type MemberService,
   type StaffService,
 } from "@/services";
 import { auth, Role } from "@/auth";
@@ -27,6 +30,7 @@ class StaffController {
     private childrenCentreService: ChildrenCentreService,
     private attendanceService: AttendanceService,
     private activityService: ActivityService,
+    private memberService: MemberService,
   ) {
     bindAll(this);
   }
@@ -94,6 +98,44 @@ class StaffController {
     );
   }
 
+  async update(
+    req: Req<{ params: StaffParamsSchema; body: UpdateStaffSchema }>,
+  ) {
+    const { id, childrenCentreId } = req.params;
+    const { name, roleName } = req.body;
+
+    const { memberId } = await this.staffService.findOne(
+      id,
+      childrenCentreId,
+    );
+
+    if (roleName !== undefined) {
+      await auth.api.getOrgRole({
+        query: {
+          roleName,
+          organizationId: ORGANIZATION_ID,
+        },
+        headers: fromNodeHeaders(req.headers),
+      });
+    }
+
+    const member = await this.memberService.update(memberId, ORGANIZATION_ID, {
+      role: roleName,
+    });
+
+    if (name !== undefined) {
+      await auth.api.adminUpdateUser({
+        body: {
+          userId: member.userId,
+          data: { name },
+        },
+        headers: fromNodeHeaders(req.headers),
+      });
+    }
+
+    return this.staffService.findOne(id, childrenCentreId);
+  }
+
   async remove(req: Req<{ params: StaffParamsSchema }>) {
     const { id, childrenCentreId } = req.params;
 
@@ -118,4 +160,5 @@ export const staffController = new StaffController(
   childrenCentreService,
   attendanceService,
   activityService,
+  memberService,
 );

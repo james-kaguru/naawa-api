@@ -32,8 +32,9 @@ export const childSelect = {
   medicalNotes: child.medicalNotes,
 }
 
-export const staffSelect = <TStaff extends { id: AnyPgColumn }, TUser extends { name: AnyPgColumn }>(staffTable: TStaff, userTable: TUser): { id: TStaff["id"], name: TUser["name"] } => ({
+export const staffSelect = <TStaff extends { id: AnyPgColumn, memberId: AnyPgColumn }, TUser extends { name: AnyPgColumn }>(staffTable: TStaff, userTable: TUser): { id: TStaff["id"], memberId: TStaff["memberId"], name: TUser["name"] } => ({
   id: staffTable.id,
+  memberId: staffTable.memberId,
   name: userTable.name,
 })
 
