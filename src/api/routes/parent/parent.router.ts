@@ -16,6 +16,16 @@ import { findChildActivitiesSchema } from "../activity/activity.request";
 
 const parentRouter: Router = Router();
 
+parentRouter.put(
+  "/me",
+  authorizationCheck({
+    permissions: {
+      parent: ["update:own"],
+    },
+  }),
+  validate({ body: updateParentSchema }),
+  handle(parentController.updateMe),
+);
 parentRouter.get(
   "/me/children",
   authorizationCheck({

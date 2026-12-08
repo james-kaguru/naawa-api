@@ -167,6 +167,23 @@ class ParentController {
     });
   }
 
+  async updateMe(req: Req<{ body: UpdateParentSchema }>, res: Res) {
+    const parentId = currentParentId(res);
+
+    if (req.body.name) {
+      await auth.api.updateUser({
+        body: { name: req.body.name },
+        headers: fromNodeHeaders(req.headers),
+      });
+    }
+
+    return this.parentService.update(parentId, {
+      emergencyContact: req.body.emergencyContact,
+      phoneNumber: req.body.phoneNumber,
+      address: req.body.address,
+    });
+  }
+
   async update(req: Req<{ params: { id: string }; body: UpdateParentSchema }>) {
     await this.parentService.findOne(req.params.id);
 
