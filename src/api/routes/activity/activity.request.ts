@@ -71,6 +71,7 @@ export const createActivitySchema = z.discriminatedUnion("type", [
   }),
   createActivityBaseSchema.extend({
     type: z.literal("incident"),
+    description: z.string().trim().min(1),
     details: incidentDetailsSchema,
   }),
   createActivityBaseSchema.extend({

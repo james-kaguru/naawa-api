@@ -159,6 +159,7 @@ export const activity = pgTable("activities", {
     .references(() => attendance.id, { onDelete: "restrict" }),
   type: activityType().notNull(),
   description: text().notNull().default(""),
+  isEdited: boolean().notNull().default(false),
   details: json().$type<Record<string, unknown>>().notNull().default({}),
   createdAt: timestamp().defaultNow().notNull(),
   updatedAt: timestamp()

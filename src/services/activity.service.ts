@@ -2,7 +2,7 @@ import { and, count, desc, eq, gte, lt, type SQL } from "drizzle-orm"
 import { db, type Db } from "@/db"
 import { activity, attendance, childrenCentre, enrollment, staff, type ActivityTable } from "@/db/schema"
 import { member, user } from "@/db/schema/auth.schema"
-import { BadRequestError, NotFoundError } from "@/common/errors"
+import { BadRequestError, ForbiddenError, NotFoundError } from "@/common/errors"
 import type { Activity, ChildActivity, PaginationServiceResponse } from "@/common/types"
 import type { CreateActivitySchema, FindActivitiesSchema, FindChildActivitiesSchema, UpdateActivitySchema } from "@/api/routes/activity"
 import { childrenCentreSelect, staffSelect } from "./columns"
@@ -209,6 +209,9 @@ export class ActivityService {
 
   async update(id: string, childrenCentreId: string, { description, details, attendanceDate }: UpdateActivity): Promise<Activity> {
     const current = await this.findOne(id, childrenCentreId)
+
+    if (current.type === "incident")
+      throw new ForbiddenError("Incident activities cannot be edited")
 
     await this.db.update(this.activity)
       .set({
