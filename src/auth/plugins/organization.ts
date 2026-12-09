@@ -28,8 +28,23 @@ export const defaultParentPermissions: OrgPermissions = {
   incident: ["list:children"],
   activity: ["list:children"],
   invoice: ["list:own"],
-  thread: ["list:own"],
-  message: ["create:own"],
+  thread: ["create", "list:own"],
+  message: ["create:own", "update:own", "list"],
+} as const;
+
+export const defaultStaffPermissions: OrgPermissions = {
+  parent: ["create", "list", "update"],
+  child: ["create", "list", "update"],
+  childrenCentre: ["create", "list", "update"],
+  enrollment: ["create", "list", "update"],
+  staff: ["create", "list", "update", "delete"],
+  attendance: ["create", "list", "update"],
+  activity: ["create", "list", "update"],
+  incident: ["create", "list", "update"],
+  thread: ["create", "list"],
+  message: ["create:own", "list", "update:own"],
+  invoice: ["create", "list", "update", "delete"],
+  billingRun: ["create", "list"],
 } as const;
 
 export type OrgPermissionStatement = typeof orgPermisstionStatement;

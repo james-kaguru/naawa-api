@@ -1,5 +1,11 @@
 import { and, eq } from "drizzle-orm";
-import { auth, orgPermisstionStatement, type OrgPermissions } from "@/auth";
+import {
+  auth,
+  orgPermisstionStatement,
+  type OrgPermissions,
+  defaultParentPermissions,
+  defaultStaffPermissions,
+} from "@/auth";
 import { db } from "@/db";
 import {
   member,
@@ -8,7 +14,6 @@ import {
   user,
 } from "@/db/schema/auth.schema";
 
-// Dynamic roles stored per organization, on top of the static owner/admin/member roles
 const organizationRoles: {
   role: string;
   permission: OrgPermissions;
@@ -17,10 +22,8 @@ const organizationRoles: {
     role: "owner",
     permission: orgPermisstionStatement as any,
   },
-  { role: "parent", permission: {} },
-  { role: "staff", permission: {} },
-  { role: "supervisor", permission: {} },
-  { role: "finance", permission: {} },
+  { role: "parent", permission: defaultParentPermissions },
+  { role: "staff", permission: defaultStaffPermissions },
 ];
 
 type Role = "owner" | "admin" | "member" | "parent" | "receptionist";
