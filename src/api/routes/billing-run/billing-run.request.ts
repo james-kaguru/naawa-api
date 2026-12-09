@@ -1,4 +1,4 @@
-import { currencySchema, paginationQuerySchema, validPeriod } from "@/api/schemas";
+import { currencySchema, notPastDateSchema, paginationQuerySchema, validPeriod } from "@/api/schemas";
 import { z } from "zod";
 
 export const childrenCentreBillingRunParamsSchema = z.object({
@@ -19,7 +19,7 @@ export const generateInvoicesSchema = z
   .object({
     periodStart: z.iso.date(),
     periodEnd: z.iso.date(),
-    dueDate: z.iso.date(),
+    dueDate: notPastDateSchema,
     currency: currencySchema,
     description: z.string().trim().min(1),
     amount: z.number().int().positive(),

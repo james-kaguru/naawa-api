@@ -1,4 +1,4 @@
-import { currencySchema, paginationQuerySchema, validPeriod } from "@/api/schemas";
+import { currencySchema, notPastDateSchema, paginationQuerySchema, validPeriod } from "@/api/schemas";
 import { invoiceStatus } from "@/db/schema";
 import { z } from "zod";
 
@@ -28,7 +28,7 @@ export const createInvoiceSchema = z
     currency: currencySchema,
     periodStart: z.iso.date(),
     periodEnd: z.iso.date(),
-    dueDate: z.iso.date(),
+    dueDate: notPastDateSchema,
     tax: z.number().int().min(0).optional(),
     notes: z.string().trim().optional(),
     items: z.array(invoiceItemSchema).min(1),
