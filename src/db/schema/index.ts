@@ -401,6 +401,13 @@ export const paymentMethod = pgEnum("payment_method", [
 
 export type PaymentMethod = (typeof paymentMethod.enumValues)[number];
 
+type TransactionMetadata = {
+  reconciliationData?: {
+    amount: number;
+    currency: number;
+  };
+};
+
 export const transaction = pgTable(
   "transactions",
   {
@@ -416,7 +423,7 @@ export const transaction = pgTable(
     provider: text().notNull().default(""),
     providerReference: text("provider_reference").notNull().default(""),
     failureReason: text("failure_reason").notNull().default(""),
-    metadata: json().$type<Record<string, unknown>>().notNull().default({}),
+    metadata: json().$type<TransactionMetadata>().notNull().default({}),
     processedAt: timestamp("processed_at"),
     createdAt: timestamp().defaultNow().notNull(),
     updatedAt: timestamp()
