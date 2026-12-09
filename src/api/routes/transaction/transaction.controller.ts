@@ -3,6 +3,7 @@ import type {
   CreateTransactionSchema,
   FindMyTransactionsSchema,
   FindTransactionsSchema,
+  TransactionParamsSchema,
 } from "./transaction.request";
 import { currentParentId } from "@/api/middlewares/auth.middleware";
 import { bindAll } from "@/common/utils";
@@ -36,6 +37,21 @@ class TransactionController {
     return this.transactionService.find({
       ...req.query,
       childrenCentreId: req.params.childrenCentreId,
+      parentId: currentParentId(res),
+    });
+  }
+
+  async findOne(req: Req<{ params: TransactionParamsSchema }>) {
+    const { transactionId, childrenCentreId } = req.params;
+
+    return this.transactionService.findOne(transactionId, { childrenCentreId });
+  }
+
+  async findMyOne(req: Req<{ params: TransactionParamsSchema }>, res: Res) {
+    const { transactionId, childrenCentreId } = req.params;
+
+    return this.transactionService.findOne(transactionId, {
+      childrenCentreId,
       parentId: currentParentId(res),
     });
   }

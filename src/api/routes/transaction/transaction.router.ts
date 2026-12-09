@@ -8,6 +8,7 @@ import {
   createTransactionSchema,
   findMyTransactionsSchema,
   findTransactionsSchema,
+  transactionParamsSchema,
 } from "./transaction.request";
 
 const transactionRouter: Router = Router({ mergeParams: true });
@@ -32,6 +33,28 @@ transactionRouter.get(
   }),
   validate({ params: childrenCentreTransactionParamsSchema, query: findMyTransactionsSchema }),
   handle(transactionController.findMine),
+);
+
+transactionRouter.get(
+  "/me/:transactionId",
+  authorizationCheck({
+    permissions: {
+      transactions: ["list:own"],
+    },
+  }),
+  validate({ params: transactionParamsSchema }),
+  handle(transactionController.findMyOne),
+);
+
+transactionRouter.get(
+  "/:transactionId",
+  authorizationCheck({
+    permissions: {
+      transactions: ["list"],
+    },
+  }),
+  validate({ params: transactionParamsSchema }),
+  handle(transactionController.findOne),
 );
 
 transactionRouter.post(
