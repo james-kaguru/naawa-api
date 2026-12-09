@@ -140,7 +140,7 @@ export class BillingService {
       throw new BadRequestError(`Invoice ${invoiceId} is ${status} and cannot accept payments`);
     }
 
-    const id = await this.transactionService.create({ ...data, invoiceId, type, currency });
+    const id = await this.transactionService.create({ ...data, childrenCentreId, invoiceId, type, currency });
 
     return this.transactionService.findOne(id, { childrenCentreId });
   }
@@ -174,7 +174,7 @@ export class BillingService {
 
     const id = await this.db.transaction(async (tx) => {
       const id = await this.transactionService.create(
-        { ...data, invoiceId, type, currency, status: "succeeded" },
+        { ...data, childrenCentreId, invoiceId, type, currency, status: "succeeded" },
         tx,
       );
 

@@ -14,6 +14,7 @@ import type { PaginationQuery } from "@/api/schemas";
 import { transactionSelect } from "./columns";
 
 export interface CreateTransaction {
+  childrenCentreId: string;
   invoiceId: string;
   type: TransactionType;
   status?: TransactionStatus | undefined;
@@ -71,7 +72,7 @@ export class TransactionService {
   }: Omit<FindTransactions, keyof PaginationQuery>) {
     const filters: SQL[] = [];
     if (childrenCentreId)
-      filters.push(eq(invoice.childrenCentreId, childrenCentreId));
+      filters.push(eq(transaction.childrenCentreId, childrenCentreId));
     if (parentId) filters.push(eq(invoice.parentId, parentId));
     if (invoiceId) filters.push(eq(transaction.invoiceId, invoiceId));
     if (type) filters.push(eq(transaction.type, type));
@@ -116,6 +117,7 @@ export class TransactionService {
 
   async create(
     {
+      childrenCentreId,
       invoiceId,
       type,
       status = "pending",
@@ -137,6 +139,7 @@ export class TransactionService {
     const [res] = await executor
       .insert(transaction)
       .values({
+        childrenCentreId,
         invoiceId,
         type,
         status,
@@ -211,7 +214,7 @@ export class TransactionService {
         and(
           eq(transaction.id, id),
           childrenCentreId
-            ? eq(invoice.childrenCentreId, childrenCentreId)
+            ? eq(transaction.childrenCentreId, childrenCentreId)
             : undefined,
           parentId ? eq(invoice.parentId, parentId) : undefined,
         ),

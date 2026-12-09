@@ -416,6 +416,9 @@ export const transaction = pgTable(
   "transactions",
   {
     id: uuid().primaryKey().defaultRandom(),
+    childrenCentreId: uuid("children_centre_id")
+      .notNull()
+      .references(() => childrenCentre.id, { onDelete: "restrict" }),
     invoiceId: uuid("invoice_id")
       .notNull()
       .references(() => invoice.id, { onDelete: "restrict" }),
@@ -436,6 +439,7 @@ export const transaction = pgTable(
       .notNull(),
   },
   (t) => [
+    index("transactions_children_centre_id_idx").on(t.childrenCentreId),
     index("transactions_invoice_id_idx").on(t.invoiceId),
     uniqueIndex("transactions_provider_reference_unique")
       .on(t.provider, t.providerReference)
@@ -550,6 +554,10 @@ export const dbRelations = defineRelationsPart(
       billingRuns: r.many.billingRun({
         from: r.childrenCentre.id,
         to: r.billingRun.childrenCentreId,
+      }),
+      transactions: r.many.transaction({
+        from: r.childrenCentre.id,
+        to: r.transaction.childrenCentreId,
       }),
     },
     enrollment: {
@@ -732,6 +740,11 @@ export const dbRelations = defineRelationsPart(
       }),
     },
     transaction: {
+      childrenCentre: r.one.childrenCentre({
+        from: r.transaction.childrenCentreId,
+        to: r.childrenCentre.id,
+        optional: false,
+      }),
       invoice: r.one.invoice({
         from: r.transaction.invoiceId,
         to: r.invoice.id,
