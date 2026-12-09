@@ -17,7 +17,7 @@ export const orgPermisstionStatement = {
   message: ["create:own", "list", "update:own"],
   invoice: ["create", "list", "update", "delete", "list:own"],
   billingRun: ["create", "list"],
-  transactions: ["declare", "list", "update"],
+  transactions: ["create", "list", "update"],
 } as const;
 
 export const defaultParentPermissions: OrgPermissions = {
@@ -31,7 +31,7 @@ export const defaultParentPermissions: OrgPermissions = {
   invoice: ["list:own"],
   thread: ["create", "list:own"],
   message: ["create:own", "update:own", "list"],
-  transactions: ["declare", "list", "update"],
+  transactions: ["create", "list", "update"],
 } as const;
 
 export const defaultStaffPermissions: OrgPermissions = {
