@@ -81,6 +81,7 @@ export type UpdateInvoice = {
 export interface InvoiceScope {
   childrenCentreId?: string | undefined;
   parentId?: string | undefined;
+  excludeDrafts?: boolean | undefined;
 }
 
 export type FindInvoices = PaginationQuery &
@@ -149,10 +150,11 @@ export class InvoiceService {
       .innerJoin(user, eq(user.id, member.userId));
   }
 
-  private filters({ childrenCentreId, parentId, childId, from, to, dueFrom, dueTo, status }: Omit<FindInvoices, keyof PaginationQuery>) {
+  private filters({ childrenCentreId, parentId, excludeDrafts, childId, from, to, dueFrom, dueTo, status }: Omit<FindInvoices, keyof PaginationQuery>) {
     const filters: SQL[] = [];
     if (childrenCentreId) filters.push(eq(this.invoice.childrenCentreId, childrenCentreId));
     if (parentId) filters.push(eq(this.invoice.parentId, parentId));
+    if (excludeDrafts) filters.push(ne(this.invoice.status, "draft"));
     if (childId) filters.push(eq(this.invoice.childId, childId));
     if (from) filters.push(gte(this.invoice.createdAt, new Date(`${from}T00:00:00`)));
     if (to) {
@@ -454,13 +456,14 @@ export class InvoiceService {
     };
   }
 
-  async findOne(id: string, { childrenCentreId, parentId }: InvoiceScope = {}): Promise<Invoice> {
+  async findOne(id: string, { childrenCentreId, parentId, excludeDrafts }: InvoiceScope = {}): Promise<Invoice> {
     const [res] = await this.select()
       .where(
         and(
           eq(this.invoice.id, id),
           childrenCentreId ? eq(this.invoice.childrenCentreId, childrenCentreId) : undefined,
           parentId ? eq(this.invoice.parentId, parentId) : undefined,
+          excludeDrafts ? ne(this.invoice.status, "draft") : undefined,
         ),
       )
       .limit(1);

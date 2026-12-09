@@ -52,26 +52,48 @@ export const updateInvoiceSchema = z
 
 export type UpdateInvoiceSchema = z.infer<typeof updateInvoiceSchema>;
 
-export const findInvoicesSchema = paginationQuerySchema
-  .extend({
+const invoiceDateRanges = paginationQuerySchema.extend({
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+  dueFrom: z.iso.date().optional(),
+  dueTo: z.iso.date().optional(),
+});
+
+const validDateRanges = <T extends z.infer<typeof invoiceDateRanges>>(schema: z.ZodType<T>) =>
+  schema
+    .refine((data) => !data.from || !data.to || data.to >= data.from, {
+      message: "to cannot be before from",
+      path: ["to"],
+    })
+    .refine((data) => !data.dueFrom || !data.dueTo || data.dueTo >= data.dueFrom, {
+      message: "dueTo cannot be before dueFrom",
+      path: ["dueTo"],
+    });
+
+export const findInvoicesSchema = validDateRanges(
+  invoiceDateRanges.extend({
     childId: z.uuid().optional(),
     parentId: z.uuid().optional(),
-    from: z.iso.date().optional(),
-    to: z.iso.date().optional(),
-    dueFrom: z.iso.date().optional(),
-    dueTo: z.iso.date().optional(),
     status: z.enum(invoiceStatus.enumValues).optional(),
-  })
-  .refine((data) => !data.from || !data.to || data.to >= data.from, {
-    message: "to cannot be before from",
-    path: ["to"],
-  })
-  .refine((data) => !data.dueFrom || !data.dueTo || data.dueTo >= data.dueFrom, {
-    message: "dueTo cannot be before dueFrom",
-    path: ["dueTo"],
-  });
+  }),
+);
 
 export type FindInvoicesSchema = z.infer<typeof findInvoicesSchema>;
+
+export const findMyInvoicesSchema = validDateRanges(
+  invoiceDateRanges.extend({
+    childId: z.uuid().optional(),
+    status: z.enum(invoiceStatus.enumValues).exclude(["draft"]).optional(),
+  }),
+);
+
+export type FindMyInvoicesSchema = z.infer<typeof findMyInvoicesSchema>;
+
+export const myInvoiceParamsSchema = z.object({
+  invoiceId: z.uuid(),
+});
+
+export type MyInvoiceParamsSchema = z.infer<typeof myInvoiceParamsSchema>;
 
 export const findOverlappingInvoicesSchema = z
   .object({

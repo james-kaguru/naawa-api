@@ -27,7 +27,13 @@ import {
   OrganizationRoleService,
   memberService,
   MemberService,
+  invoiceService,
+  type InvoiceService,
 } from "@/services";
+import type {
+  FindMyInvoicesSchema,
+  MyInvoiceParamsSchema,
+} from "../invoice/invoice.request.ts";
 import { auth, defaultParentPermissions } from "@/auth";
 import { ORGANIZATION_ID } from "@/common/constants";
 import { fromNodeHeaders } from "better-auth/node";
@@ -46,6 +52,7 @@ class ParentController {
     private activityService: ActivityService,
     private organizationRoleService: OrganizationRoleService,
     private memberService: MemberService,
+    private invoiceService: InvoiceService,
   ) {
     bindAll(this);
   }
@@ -188,6 +195,21 @@ class ParentController {
     });
   }
 
+  async findMyInvoices(req: Req<{ query: FindMyInvoicesSchema }>, res: Res) {
+    return this.invoiceService.find({
+      ...req.query,
+      parentId: currentParentId(res),
+      excludeDrafts: true,
+    });
+  }
+
+  async findMyInvoice(req: Req<{ params: MyInvoiceParamsSchema }>, res: Res) {
+    return this.invoiceService.findOne(req.params.invoiceId, {
+      parentId: currentParentId(res),
+      excludeDrafts: true,
+    });
+  }
+
   async update(req: Req<{ params: { id: string }; body: UpdateParentSchema }>) {
     await this.parentService.findOne(req.params.id);
 
@@ -225,4 +247,5 @@ export const parentController = new ParentController(
   activityService,
   organizationRoleService,
   memberService,
+  invoiceService,
 );

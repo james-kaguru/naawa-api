@@ -13,6 +13,10 @@ import {
 } from "./parent.request";
 import { findChildAttendancesSchema } from "../attendance/attendance.request";
 import { findChildActivitiesSchema } from "../activity/activity.request";
+import {
+  findMyInvoicesSchema,
+  myInvoiceParamsSchema,
+} from "../invoice/invoice.request";
 
 const parentRouter: Router = Router();
 
@@ -99,6 +103,27 @@ parentRouter.get(
     query: findChildActivitiesSchema,
   }),
   handle(parentController.findMyChildActivities),
+);
+
+parentRouter.get(
+  "/me/invoices",
+  authorizationCheck({
+    permissions: {
+      invoice: ["list:own"],
+    },
+  }),
+  validate({ query: findMyInvoicesSchema }),
+  handle(parentController.findMyInvoices),
+);
+parentRouter.get(
+  "/me/invoices/:invoiceId",
+  authorizationCheck({
+    permissions: {
+      invoice: ["list:own"],
+    },
+  }),
+  validate({ params: myInvoiceParamsSchema }),
+  handle(parentController.findMyInvoice),
 );
 
 parentRouter.get(
