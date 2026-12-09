@@ -1,9 +1,12 @@
 import type {
   ChildrenCentreTransactionParamsSchema,
   CreateTransactionSchema,
+  FindMyTransactionsSchema,
+  FindTransactionsSchema,
 } from "./transaction.request";
+import { currentParentId } from "@/api/middlewares/auth.middleware";
 import { bindAll } from "@/common/utils";
-import type { Req } from "@/common/types";
+import type { Req, Res } from "@/common/types";
 import {
   invoiceService,
   transactionService,
@@ -19,11 +22,36 @@ class TransactionController {
     bindAll(this);
   }
 
-  async create(req: Req<{ params: ChildrenCentreTransactionParamsSchema; body: CreateTransactionSchema }>) {
+  async find(req: Req<{ params: ChildrenCentreTransactionParamsSchema; query: FindTransactionsSchema }>) {
+    return this.transactionService.find({
+      ...req.query,
+      childrenCentreId: req.params.childrenCentreId,
+    });
+  }
+
+  async findMine(
+    req: Req<{ params: ChildrenCentreTransactionParamsSchema; query: FindMyTransactionsSchema }>,
+    res: Res,
+  ) {
+    return this.transactionService.find({
+      ...req.query,
+      childrenCentreId: req.params.childrenCentreId,
+      parentId: currentParentId(res),
+    });
+  }
+
+  async create(
+    req: Req<{ params: ChildrenCentreTransactionParamsSchema; body: CreateTransactionSchema }>,
+    res: Res,
+  ) {
     const { childrenCentreId } = req.params;
     const { invoiceId, amount, providerReference } = req.body;
 
-    await this.invoiceService.findOne(invoiceId, { childrenCentreId });
+    await this.invoiceService.findOne(invoiceId, {
+      childrenCentreId,
+      parentId: currentParentId(res),
+      excludeDrafts: true,
+    });
 
     const id = await this.transactionService.create({
       childrenCentreId,
