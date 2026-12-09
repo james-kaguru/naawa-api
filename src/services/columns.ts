@@ -1,6 +1,6 @@
 import { eq, sql, type SQL } from "drizzle-orm"
 import type { AnyPgColumn } from "drizzle-orm/pg-core"
-import { activity, child, childrenCentre, parent, staff, type ChildParentTable, type ParentTable } from "@/db/schema"
+import { activity, child, childrenCentre, invoice, parent, staff, transaction, type ChildParentTable, type ParentTable } from "@/db/schema"
 import { member, user } from "@/db/schema/auth.schema"
 
 const parentUserField = (table: ParentTable, field: typeof user.name | typeof user.email) =>
@@ -100,3 +100,20 @@ export const childEnrollmentWith = {
     columns: childrenCentreColumns,
   },
 } as const
+
+export const transactionSelect = {
+  id: transaction.id,
+  type: transaction.type,
+  status: transaction.status,
+  method: transaction.method,
+  amount: transaction.amount,
+  currency: transaction.currency,
+  provider: transaction.provider,
+  providerReference: transaction.providerReference,
+  failureReason: transaction.failureReason,
+  metadata: transaction.metadata,
+  processedAt: transaction.processedAt,
+  invoice: { id: invoice.id, invoiceNumber: invoice.invoiceNumber },
+  createdAt: transaction.createdAt,
+  updatedAt: transaction.updatedAt,
+}

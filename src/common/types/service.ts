@@ -4,7 +4,10 @@ import type {
   BillingRunItemOutcome,
   EnrollmentStatus,
   InvoiceStatus,
+  PaymentMethod,
   SenderType,
+  TransactionStatus,
+  TransactionType,
 } from "@/db/schema";
 
 export interface Member {
@@ -222,3 +225,25 @@ export interface BillingRunItem {
 export type BillingRun = PlainBillingRun & {
   items: BillingRunItem[];
 };
+
+export interface TransactionInvoice {
+  id: string;
+  invoiceNumber: string;
+}
+
+export interface Transaction {
+  id: string;
+  type: TransactionType;
+  status: TransactionStatus;
+  method: PaymentMethod;
+  amount: number;
+  currency: string;
+  provider: string;
+  providerReference: string;
+  failureReason: string;
+  metadata: Record<string, unknown>;
+  processedAt: Date | null;
+  invoice: TransactionInvoice;
+  createdAt: Date;
+  updatedAt: Date;
+}
