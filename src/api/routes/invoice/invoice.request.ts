@@ -41,7 +41,7 @@ export type CreateInvoiceSchema = z.infer<typeof createInvoiceSchema>;
 export const updateInvoiceSchema = z
   .object({
     currency: currencySchema.optional(),
-    dueDate: z.iso.date().optional(),
+    dueDate: notPastDateSchema.optional(),
     tax: z.number().int().min(0).optional(),
     notes: z.string().trim().optional(),
     items: z.array(invoiceItemSchema).min(1).optional(),
