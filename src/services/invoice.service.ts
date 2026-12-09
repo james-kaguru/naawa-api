@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, inArray, lte, ne, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, lt, lte, ne, sql, type SQL } from "drizzle-orm";
 import { db, type Db, type DbExecutor, type Tx } from "@/db";
 import {
   child,
@@ -86,7 +86,10 @@ export interface InvoiceScope {
 export type FindInvoices = PaginationQuery &
   InvoiceScope & {
     childId?: string | undefined;
-    periodStart?: string | undefined;
+    from?: string | undefined;
+    to?: string | undefined;
+    dueFrom?: string | undefined;
+    dueTo?: string | undefined;
     status?: InvoiceStatus | undefined;
   };
 
@@ -146,12 +149,19 @@ export class InvoiceService {
       .innerJoin(user, eq(user.id, member.userId));
   }
 
-  private filters({ childrenCentreId, parentId, childId, periodStart, status }: Omit<FindInvoices, keyof PaginationQuery>) {
+  private filters({ childrenCentreId, parentId, childId, from, to, dueFrom, dueTo, status }: Omit<FindInvoices, keyof PaginationQuery>) {
     const filters: SQL[] = [];
     if (childrenCentreId) filters.push(eq(this.invoice.childrenCentreId, childrenCentreId));
     if (parentId) filters.push(eq(this.invoice.parentId, parentId));
     if (childId) filters.push(eq(this.invoice.childId, childId));
-    if (periodStart) filters.push(eq(this.invoice.periodStart, periodStart));
+    if (from) filters.push(gte(this.invoice.createdAt, new Date(`${from}T00:00:00`)));
+    if (to) {
+      const end = new Date(`${to}T00:00:00`);
+      end.setDate(end.getDate() + 1);
+      filters.push(lt(this.invoice.createdAt, end));
+    }
+    if (dueFrom) filters.push(gte(this.invoice.dueDate, dueFrom));
+    if (dueTo) filters.push(lte(this.invoice.dueDate, dueTo));
     if (status) filters.push(eq(this.invoice.status, status));
 
     return and(...filters);
