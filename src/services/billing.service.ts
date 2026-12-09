@@ -1,6 +1,7 @@
-import { db, type Db } from "@/db";
+import { db, type Db, type Tx } from "@/db";
 import { BadRequestError } from "@/common/errors";
-import type { BillingRun } from "@/common/types";
+import type { BillingRun, Transaction } from "@/common/types";
+import type { PaymentMethod, TransactionType } from "@/db/schema";
 import { invoiceService, type InvoiceService } from "./invoice.service";
 import {
   billingRunService,
@@ -9,6 +10,7 @@ import {
 } from "./billing-run.service";
 import { childService, type ChildService } from "./child.service";
 import { enrollmentService, type EnrollmentService } from "./enrollment.service";
+import { transactionService, type TransactionService } from "./transaction.service";
 
 export interface GenerateInvoices {
   childrenCentreId: string;
@@ -21,6 +23,20 @@ export interface GenerateInvoices {
   amount: number;
 }
 
+export interface RecordTransaction {
+  childrenCentreId: string;
+  invoiceId: string;
+  method: PaymentMethod;
+  amount: number;
+  provider?: string | undefined;
+  providerReference?: string | undefined;
+  metadata?: Record<string, unknown> | undefined;
+}
+
+export type InitiateTransaction = RecordTransaction & {
+  type: TransactionType;
+};
+
 export class BillingService {
   constructor(
     private db: Db,
@@ -28,7 +44,14 @@ export class BillingService {
     private billingRunService: BillingRunService,
     private childService: ChildService,
     private enrollmentService: EnrollmentService,
+    private transactionService: TransactionService,
   ) {}
+
+  private async applyTransaction(tx: Tx, type: TransactionType, invoiceId: string, amount: number) {
+    if (type === "payment") return this.invoiceService.applyPayment(invoiceId, amount, tx);
+
+    return this.invoiceService.applyRefund(invoiceId, amount, tx);
+  }
 
   async generate({
     childrenCentreId,
@@ -101,6 +124,67 @@ export class BillingService {
 
     return this.billingRunService.findOne(id, childrenCentreId);
   }
+
+  async recordPayment(data: RecordTransaction): Promise<Transaction> {
+    return this.record({ ...data, type: "payment" });
+  }
+
+  async recordRefund(data: RecordTransaction): Promise<Transaction> {
+    return this.record({ ...data, type: "refund" });
+  }
+
+  async initiate({ childrenCentreId, invoiceId, type, ...data }: InitiateTransaction): Promise<Transaction> {
+    const { status, currency } = await this.invoiceService.findOne(invoiceId, { childrenCentreId });
+
+    if (type === "payment" && !["open", "uncollectible"].includes(status)) {
+      throw new BadRequestError(`Invoice ${invoiceId} is ${status} and cannot accept payments`);
+    }
+
+    const id = await this.transactionService.create({ ...data, invoiceId, type, currency });
+
+    return this.transactionService.findOne(id, { childrenCentreId });
+  }
+
+  async complete(id: string, childrenCentreId?: string): Promise<Transaction> {
+    if (childrenCentreId) await this.transactionService.findOne(id, { childrenCentreId });
+
+    await this.db.transaction(async (tx) => {
+      const { type, invoiceId, amount } = await this.transactionService.lockPending(tx, id);
+
+      await this.transactionService.succeed(id, tx);
+      await this.applyTransaction(tx, type, invoiceId, amount);
+    });
+
+    return this.transactionService.findOne(id, { childrenCentreId });
+  }
+
+  async fail(id: string, failureReason: string, childrenCentreId?: string): Promise<Transaction> {
+    if (childrenCentreId) await this.transactionService.findOne(id, { childrenCentreId });
+
+    await this.db.transaction(async (tx) => {
+      await this.transactionService.lockPending(tx, id);
+      await this.transactionService.fail(id, failureReason, tx);
+    });
+
+    return this.transactionService.findOne(id, { childrenCentreId });
+  }
+
+  private async record({ childrenCentreId, invoiceId, type, ...data }: InitiateTransaction): Promise<Transaction> {
+    const { currency } = await this.invoiceService.findOne(invoiceId, { childrenCentreId });
+
+    const id = await this.db.transaction(async (tx) => {
+      const id = await this.transactionService.create(
+        { ...data, invoiceId, type, currency, status: "succeeded" },
+        tx,
+      );
+
+      await this.applyTransaction(tx, type, invoiceId, data.amount);
+
+      return id;
+    });
+
+    return this.transactionService.findOne(id, { childrenCentreId });
+  }
 }
 
 export const billingService = new BillingService(
@@ -109,4 +193,5 @@ export const billingService = new BillingService(
   billingRunService,
   childService,
   enrollmentService,
+  transactionService,
 );
