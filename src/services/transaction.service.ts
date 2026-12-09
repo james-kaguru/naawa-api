@@ -79,9 +79,7 @@ export class TransactionService {
     if (status) filters.push(eq(transaction.status, status));
     if (method) filters.push(eq(transaction.method, method));
     if (from)
-      filters.push(
-        gte(transaction.createdAt, new Date(`${from}T00:00:00`)),
-      );
+      filters.push(gte(transaction.createdAt, new Date(`${from}T00:00:00`)));
     if (to) {
       const end = new Date(`${to}T00:00:00`);
       end.setDate(end.getDate() + 1);
@@ -274,12 +272,7 @@ export class TransactionService {
     await executor
       .update(transaction)
       .set({ status: "succeeded", failureReason: "", processedAt: new Date() })
-      .where(
-        and(
-          eq(transaction.id, id),
-          eq(transaction.status, "pending"),
-        ),
-      );
+      .where(and(eq(transaction.id, id), eq(transaction.status, "pending")));
   }
 
   async fail(
@@ -290,12 +283,7 @@ export class TransactionService {
     await executor
       .update(transaction)
       .set({ status: "failed", failureReason, processedAt: new Date() })
-      .where(
-        and(
-          eq(transaction.id, id),
-          eq(transaction.status, "pending"),
-        ),
-      );
+      .where(and(eq(transaction.id, id), eq(transaction.status, "pending")));
   }
 }
 
