@@ -13,7 +13,7 @@ export const orgPermisstionStatement = {
   attendance: ["create", "list", "update", "list:children"],
   activity: ["create", "list", "update", "list:children"],
   incident: ["create", "list", "update", "list:children"],
-  thread: ["create", "list", "update", "list:own"],
+  thread: ["create", "list", "list:own"],
   message: ["create:own", "list", "update:own"],
   invoice: ["create", "list", "update", "delete", "list:own"],
   billingRun: ["create", "list"],
