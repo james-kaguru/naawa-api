@@ -393,9 +393,9 @@ export const transactionStatus = pgEnum("transaction_status", [
 export type TransactionStatus = (typeof transactionStatus.enumValues)[number];
 
 export const paymentMethod = pgEnum("payment_method", [
-  "mpesa",
+  "mobile_money",
   "card",
-  "bankTransfer",
+  "bank_transfer",
   "cash",
 ]);
 
@@ -407,6 +407,10 @@ type TransactionMetadata = {
     currency: number;
   };
 };
+
+export const paymentProvider = pgEnum("payment_provider", ["mpesa"]);
+
+export type PaymentProvider = (typeof paymentProvider.enumValues)[number];
 
 export const transaction = pgTable(
   "transactions",
@@ -420,7 +424,7 @@ export const transaction = pgTable(
     method: paymentMethod().notNull(),
     amount: integer().notNull(),
     currency: varchar({ length: 3 }).notNull(),
-    provider: text().notNull().default(""),
+    provider: paymentProvider().notNull(),
     providerReference: text("provider_reference").notNull().default(""),
     failureReason: text("failure_reason").notNull().default(""),
     metadata: json().$type<TransactionMetadata>().notNull().default({}),

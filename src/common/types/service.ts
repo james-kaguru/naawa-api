@@ -5,6 +5,7 @@ import type {
   EnrollmentStatus,
   InvoiceStatus,
   PaymentMethod,
+  PaymentProvider,
   SenderType,
   TransactionStatus,
   TransactionType,
@@ -238,7 +239,7 @@ export interface Transaction {
   method: PaymentMethod;
   amount: number;
   currency: string;
-  provider: string;
+  provider: PaymentProvider;
   providerReference: string;
   failureReason: string;
   metadata: Record<string, unknown>;

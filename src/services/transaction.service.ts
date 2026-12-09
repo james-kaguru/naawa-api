@@ -4,6 +4,7 @@ import {
   invoice,
   transaction,
   type PaymentMethod,
+  type PaymentProvider,
   type TransactionStatus,
   type TransactionType,
 } from "@/db/schema";
@@ -19,7 +20,7 @@ export interface CreateTransaction {
   method: PaymentMethod;
   amount: number;
   currency: string;
-  provider?: string | undefined;
+  provider: PaymentProvider;
   providerReference?: string | undefined;
   failureReason?: string | undefined;
   metadata?: Record<string, unknown> | undefined;
@@ -91,7 +92,7 @@ export class TransactionService {
 
   private async ensureUniqueReference(
     executor: DbExecutor,
-    provider: string,
+    provider: PaymentProvider,
     providerReference: string,
   ) {
     if (!providerReference) return;
@@ -109,7 +110,7 @@ export class TransactionService {
 
     if (res)
       throw new ConflictError(
-        `A transaction with reference ${providerReference} already exists for provider ${provider || "none"}`,
+        `A transaction with reference ${providerReference} already exists for provider ${provider}`,
       );
   }
 
@@ -121,7 +122,7 @@ export class TransactionService {
       method,
       amount,
       currency,
-      provider = "",
+      provider,
       providerReference = "",
       failureReason = "",
       metadata = {},
@@ -223,7 +224,7 @@ export class TransactionService {
   }
 
   async findIdByProviderReference(
-    provider: string,
+    provider: PaymentProvider,
     providerReference: string,
   ): Promise<string> {
     const [res] = await this.db

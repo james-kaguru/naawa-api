@@ -1,7 +1,7 @@
 import { db, type Db, type Tx } from "@/db";
 import { BadRequestError } from "@/common/errors";
 import type { BillingRun, Transaction } from "@/common/types";
-import type { PaymentMethod, TransactionType } from "@/db/schema";
+import type { PaymentMethod, PaymentProvider, TransactionType } from "@/db/schema";
 import { invoiceService, type InvoiceService } from "./invoice.service";
 import {
   billingRunService,
@@ -28,7 +28,7 @@ export interface RecordTransaction {
   invoiceId: string;
   method: PaymentMethod;
   amount: number;
-  provider?: string | undefined;
+  provider: PaymentProvider;
   providerReference?: string | undefined;
   metadata?: Record<string, unknown> | undefined;
 }
