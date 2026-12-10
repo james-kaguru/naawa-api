@@ -6,8 +6,10 @@ import { validate } from "@/api/middlewares/validate.middleware";
 import {
   childrenCentreTransactionParamsSchema,
   createTransactionSchema,
+  failTransactionSchema,
   findMyTransactionsSchema,
   findTransactionsSchema,
+  reconcileTransactionSchema,
   transactionParamsSchema,
 } from "./transaction.request";
 
@@ -66,6 +68,39 @@ transactionRouter.post(
   }),
   validate({ params: childrenCentreTransactionParamsSchema, body: createTransactionSchema }),
   handle(transactionController.create, 201),
+);
+
+transactionRouter.post(
+  "/:transactionId/reconcile",
+  authorizationCheck({
+    permissions: {
+      transactions: ["update"],
+    },
+  }),
+  validate({ params: transactionParamsSchema, body: reconcileTransactionSchema }),
+  handle(transactionController.reconcile),
+);
+
+transactionRouter.post(
+  "/:transactionId/succeed",
+  authorizationCheck({
+    permissions: {
+      transactions: ["update"],
+    },
+  }),
+  validate({ params: transactionParamsSchema }),
+  handle(transactionController.succeed),
+);
+
+transactionRouter.post(
+  "/:transactionId/fail",
+  authorizationCheck({
+    permissions: {
+      transactions: ["update"],
+    },
+  }),
+  validate({ params: transactionParamsSchema, body: failTransactionSchema }),
+  handle(transactionController.fail),
 );
 
 export { transactionRouter };

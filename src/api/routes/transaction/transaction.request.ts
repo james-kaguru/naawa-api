@@ -45,6 +45,7 @@ const validDateRange = <T extends z.infer<typeof transactionFilters>>(schema: z.
 export const findTransactionsSchema = validDateRange(
   transactionFilters.extend({
     parentId: z.uuid().optional(),
+    isReconcilable: z.stringbool().optional(),
   }),
 );
 
@@ -53,3 +54,15 @@ export type FindTransactionsSchema = z.infer<typeof findTransactionsSchema>;
 export const findMyTransactionsSchema = validDateRange(transactionFilters);
 
 export type FindMyTransactionsSchema = z.infer<typeof findMyTransactionsSchema>;
+
+export const reconcileTransactionSchema = z.object({
+  amount: z.number().int().positive(),
+});
+
+export type ReconcileTransactionSchema = z.infer<typeof reconcileTransactionSchema>;
+
+export const failTransactionSchema = z.object({
+  failureReason: z.string().trim().min(1),
+});
+
+export type FailTransactionSchema = z.infer<typeof failTransactionSchema>;

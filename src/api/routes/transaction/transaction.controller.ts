@@ -1,16 +1,20 @@
 import type {
   ChildrenCentreTransactionParamsSchema,
   CreateTransactionSchema,
+  FailTransactionSchema,
   FindMyTransactionsSchema,
   FindTransactionsSchema,
+  ReconcileTransactionSchema,
   TransactionParamsSchema,
 } from "./transaction.request";
 import { currentParentId } from "@/api/middlewares/auth.middleware";
 import { bindAll } from "@/common/utils";
 import type { Req, Res } from "@/common/types";
 import {
+  billingService,
   invoiceService,
   transactionService,
+  type BillingService,
   type InvoiceService,
   type TransactionService,
 } from "@/services";
@@ -19,6 +23,7 @@ class TransactionController {
   constructor(
     private transactionService: TransactionService,
     private invoiceService: InvoiceService,
+    private billingService: BillingService,
   ) {
     bindAll(this);
   }
@@ -83,6 +88,33 @@ class TransactionController {
 
     return this.transactionService.findOne(id, { childrenCentreId });
   }
+
+  async reconcile(req: Req<{ params: TransactionParamsSchema; body: ReconcileTransactionSchema }>) {
+    const { transactionId, childrenCentreId } = req.params;
+
+    await this.transactionService.reconcile(transactionId, childrenCentreId, {
+      amount: req.body.amount,
+      currency: "KES",
+    });
+
+    return this.transactionService.findOne(transactionId, { childrenCentreId });
+  }
+
+  async succeed(req: Req<{ params: TransactionParamsSchema }>) {
+    const { transactionId, childrenCentreId } = req.params;
+
+    return this.billingService.complete(transactionId, childrenCentreId);
+  }
+
+  async fail(req: Req<{ params: TransactionParamsSchema; body: FailTransactionSchema }>) {
+    const { transactionId, childrenCentreId } = req.params;
+
+    return this.billingService.fail(transactionId, req.body.failureReason, childrenCentreId);
+  }
 }
 
-export const transactionController = new TransactionController(transactionService, invoiceService);
+export const transactionController = new TransactionController(
+  transactionService,
+  invoiceService,
+  billingService,
+);
