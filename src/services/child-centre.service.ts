@@ -34,15 +34,15 @@ export class ChildrenCentreService {
     name,
     location,
   }: CreateChildrenCentre): Promise<ChildrenCentre> {
-    const existing = await this.db.query.childrenCentre.findFirst({
-      where: { organizationId: ORGANIZATION_ID },
-      columns: { id: true },
-    });
+    // const existing = await this.db.query.childrenCentre.findFirst({
+    //   where: { organizationId: ORGANIZATION_ID },
+    //   columns: { id: true },
+    // });
 
-    if (existing)
-      throw new BadRequestError(
-        `Organization ${ORGANIZATION_ID} already has a children centre`,
-      );
+    // if (existing)
+    //   throw new BadRequestError(
+    //     `Organization ${ORGANIZATION_ID} already has a children centre`,
+    //   );
 
     const [res] = await this.db
       .insert(this.childrenCentre)

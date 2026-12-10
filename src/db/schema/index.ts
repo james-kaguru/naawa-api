@@ -73,8 +73,7 @@ export const childrenCentre = pgTable("children_centres", {
   location: text("location").notNull(),
   organizationId: text("organization_id")
     .notNull()
-    .references(() => organization.id, { onDelete: "restrict" })
-    .unique(),
+    .references(() => organization.id, { onDelete: "restrict" }),
 });
 
 export type ChildrenCentreTable = typeof childrenCentre;
