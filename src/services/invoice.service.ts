@@ -543,7 +543,9 @@ export class InvoiceService {
     await this.db.transaction(async (tx) => {
       const current = await this.lock(tx, id, childrenCentreId);
 
-      if (current.status !== "open") throw new BadRequestError(`Only open invoices can be marked uncollectible, invoice ${id} is ${current.status}`);
+      if (current.status !== "open" && current.status !== "partially_paid") {
+        throw new BadRequestError(`Only open or partially paid invoices can be marked uncollectible, invoice ${id} is ${current.status}`);
+      }
 
       await tx
         .update(this.invoice)
@@ -570,13 +572,17 @@ export class InvoiceService {
       .update(this.invoice)
       .set({
         amountPaid: sql`${this.invoice.amountPaid} + ${amount}`,
-        status: sql`case when ${settled} then 'paid'::invoice_status else ${this.invoice.status} end`,
+        status: sql`case
+          when ${settled} then 'paid'::invoice_status
+          when ${this.invoice.status} = 'open' then 'partially_paid'::invoice_status
+          else ${this.invoice.status}
+        end`,
         paidAt: sql`case when ${settled} then coalesce(${this.invoice.paidAt}, now()) else ${this.invoice.paidAt} end`,
       })
       .where(
         and(
           eq(this.invoice.id, id),
-          inArray(this.invoice.status, ["open", "uncollectible", "paid"]),
+          inArray(this.invoice.status, ["open", "partially_paid", "uncollectible", "paid"]),
         ),
       )
       .returning({ id: this.invoice.id });
@@ -585,9 +591,20 @@ export class InvoiceService {
   }
 
   async applyRefund(id: string, amount: number, executor: DbExecutor = this.db): Promise<void> {
+    const remaining = sql`${this.invoice.amountPaid} - ${amount}`;
+
     const [res] = await executor
       .update(this.invoice)
-      .set({ amountPaid: sql`${this.invoice.amountPaid} - ${amount}` })
+      .set({
+        amountPaid: sql`${this.invoice.amountPaid} - ${amount}`,
+        status: sql`case
+          when ${this.invoice.status} not in ('paid', 'partially_paid') then ${this.invoice.status}
+          when ${remaining} >= ${this.invoice.total} then 'paid'::invoice_status
+          when ${remaining} > 0 then 'partially_paid'::invoice_status
+          else 'open'::invoice_status
+        end`,
+        paidAt: sql`case when ${remaining} >= ${this.invoice.total} then ${this.invoice.paidAt} else null end`,
+      })
       .where(
         and(
           eq(this.invoice.id, id),

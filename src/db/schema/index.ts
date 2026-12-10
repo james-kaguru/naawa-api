@@ -223,6 +223,7 @@ export type MessageTable = typeof message;
 export const invoiceStatus = pgEnum("invoice_status", [
   "draft",
   "open",
+  "partially_paid",
   "paid",
   "void",
   "uncollectible",

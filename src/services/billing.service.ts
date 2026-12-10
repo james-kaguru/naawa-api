@@ -136,7 +136,7 @@ export class BillingService {
   async initiate({ childrenCentreId, invoiceId, type, ...data }: InitiateTransaction): Promise<Transaction> {
     const { status, currency } = await this.invoiceService.findOne(invoiceId, { childrenCentreId });
 
-    if (type === "payment" && !["open", "uncollectible"].includes(status)) {
+    if (type === "payment" && !["open", "partially_paid", "uncollectible"].includes(status)) {
       throw new BadRequestError(`Invoice ${invoiceId} is ${status} and cannot accept payments`);
     }
 
