@@ -111,6 +111,7 @@ export const transactionSelect = {
   provider: transaction.provider,
   providerReference: transaction.providerReference,
   failureReason: transaction.failureReason,
+  isReconcilable: transaction.isReconcilable,
   metadata: transaction.metadata,
   processedAt: transaction.processedAt,
   invoice: { id: invoice.id, invoiceNumber: invoice.invoiceNumber },

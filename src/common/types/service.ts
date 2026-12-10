@@ -242,6 +242,7 @@ export interface Transaction {
   provider: PaymentProvider;
   providerReference: string;
   failureReason: string;
+  isReconcilable: boolean;
   metadata: Record<string, unknown>;
   processedAt: Date | null;
   invoice: TransactionInvoice;
