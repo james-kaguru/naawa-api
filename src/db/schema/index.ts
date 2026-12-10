@@ -401,7 +401,7 @@ export const paymentMethod = pgEnum("payment_method", [
 
 export type PaymentMethod = (typeof paymentMethod.enumValues)[number];
 
-type TransactionMetadata = {
+export type TransactionMetadata = {
   reconciliationData?: {
     amount: number;
     currency: string;

@@ -1,7 +1,7 @@
 import { db, type Db, type Tx } from "@/db";
 import { BadRequestError } from "@/common/errors";
 import type { BillingRun, Transaction } from "@/common/types";
-import type { PaymentMethod, PaymentProvider, TransactionType } from "@/db/schema";
+import type { PaymentMethod, PaymentProvider, TransactionMetadata, TransactionType } from "@/db/schema";
 import { invoiceService, type InvoiceService } from "./invoice.service";
 import {
   billingRunService,
@@ -30,7 +30,7 @@ export interface RecordTransaction {
   amount: number;
   provider: PaymentProvider;
   providerReference?: string | undefined;
-  metadata?: Record<string, unknown> | undefined;
+  metadata?: TransactionMetadata | undefined;
 }
 
 export type InitiateTransaction = RecordTransaction & {
@@ -145,11 +145,11 @@ export class BillingService {
     return this.transactionService.findOne(id, { childrenCentreId });
   }
 
-  async complete(id: string, childrenCentreId?: string): Promise<Transaction> {
-    if (childrenCentreId) await this.transactionService.findOne(id, { childrenCentreId });
-
+  async complete(id: string, childrenCentreId: string): Promise<Transaction> {
     await this.db.transaction(async (tx) => {
-      const { type, invoiceId, amount } = await this.transactionService.lockPending(tx, id);
+      const { type, invoiceId, amount, isReconcilable } = await this.transactionService.lockPending(tx, id, childrenCentreId);
+
+      if (!isReconcilable) throw new BadRequestError(`Transaction ${id} has not been reconciled`);
 
       await this.transactionService.succeed(id, tx);
       await this.applyTransaction(tx, type, invoiceId, amount);
@@ -158,11 +158,9 @@ export class BillingService {
     return this.transactionService.findOne(id, { childrenCentreId });
   }
 
-  async fail(id: string, failureReason: string, childrenCentreId?: string): Promise<Transaction> {
-    if (childrenCentreId) await this.transactionService.findOne(id, { childrenCentreId });
-
+  async fail(id: string, failureReason: string, childrenCentreId: string): Promise<Transaction> {
     await this.db.transaction(async (tx) => {
-      await this.transactionService.lockPending(tx, id);
+      await this.transactionService.lockPending(tx, id, childrenCentreId);
       await this.transactionService.fail(id, failureReason, tx);
     });
 

@@ -5,6 +5,7 @@ import {
   transaction,
   type PaymentMethod,
   type PaymentProvider,
+  type TransactionMetadata,
   type TransactionStatus,
   type TransactionType,
 } from "@/db/schema";
@@ -24,7 +25,12 @@ export interface CreateTransaction {
   provider: PaymentProvider;
   providerReference?: string | undefined;
   failureReason?: string | undefined;
-  metadata?: Record<string, unknown> | undefined;
+  metadata?: TransactionMetadata | undefined;
+}
+
+export interface ReconcileTransaction {
+  amount: number;
+  currency: string;
 }
 
 export interface TransactionScope {
@@ -38,6 +44,7 @@ export type FindTransactions = PaginationQuery &
     type?: TransactionType | undefined;
     status?: TransactionStatus | undefined;
     method?: PaymentMethod | undefined;
+    isReconcilable?: boolean | undefined;
     from?: string | undefined;
     to?: string | undefined;
   };
@@ -48,6 +55,9 @@ export interface LockedTransaction {
   type: TransactionType;
   status: TransactionStatus;
   amount: number;
+  currency: string;
+  isReconcilable: boolean;
+  metadata: TransactionMetadata;
 }
 
 export class TransactionService {
@@ -67,6 +77,7 @@ export class TransactionService {
     type,
     status,
     method,
+    isReconcilable,
     from,
     to,
   }: Omit<FindTransactions, keyof PaginationQuery>) {
@@ -78,6 +89,8 @@ export class TransactionService {
     if (type) filters.push(eq(transaction.type, type));
     if (status) filters.push(eq(transaction.status, status));
     if (method) filters.push(eq(transaction.method, method));
+    if (isReconcilable !== undefined)
+      filters.push(eq(transaction.isReconcilable, isReconcilable));
     if (from)
       filters.push(gte(transaction.createdAt, new Date(`${from}T00:00:00`)));
     if (to) {
@@ -247,7 +260,11 @@ export class TransactionService {
     return res.id;
   }
 
-  async lockPending(tx: Tx, id: string): Promise<LockedTransaction> {
+  async lockPending(
+    tx: Tx,
+    transactionId: string,
+    childrenCentreId: string,
+  ): Promise<LockedTransaction> {
     const [res] = await tx
       .select({
         id: transaction.id,
@@ -255,17 +272,49 @@ export class TransactionService {
         type: transaction.type,
         status: transaction.status,
         amount: transaction.amount,
+        currency: transaction.currency,
+        isReconcilable: transaction.isReconcilable,
+        metadata: transaction.metadata,
       })
       .from(transaction)
-      .where(eq(transaction.id, id))
+      .where(
+        and(
+          eq(transaction.id, transactionId),
+          eq(transaction.childrenCentreId, childrenCentreId),
+        ),
+      )
       .limit(1)
       .for("update");
 
-    if (!res) throw new NotFoundError(`Transaction ${id} not found`);
+    if (!res) throw new NotFoundError(`Transaction ${transactionId} not found`);
     if (res.status !== "pending")
-      throw new BadRequestError(`Transaction ${id} is already ${res.status}`);
+      throw new BadRequestError(
+        `Transaction ${transactionId} is already ${res.status}`,
+      );
 
     return res;
+  }
+
+  async reconcile(
+    id: string,
+    childrenCentreId: string,
+    { amount, currency }: ReconcileTransaction,
+  ): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const current = await this.lockPending(tx, id, childrenCentreId);
+
+      await tx
+        .update(transaction)
+        .set({
+          isReconcilable:
+            amount === current.amount && currency === current.currency,
+          metadata: {
+            ...current.metadata,
+            reconciliationData: { amount, currency },
+          },
+        })
+        .where(eq(transaction.id, id));
+    });
   }
 
   async succeed(id: string, executor: DbExecutor = this.db): Promise<void> {
