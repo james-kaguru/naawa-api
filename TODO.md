@@ -10,3 +10,4 @@
 - split routes by resource
 - Supervisor access to a thread is written to the audit trail
 - add staff from members
+- parents updated requies users
